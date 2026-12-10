@@ -249,4 +249,43 @@ class MorphQLTest extends TestCase
         $this->assertEquals(1, $decoded['a']);
         $this->assertEquals('two', $decoded['b']);
     }
+
+    // ------------------------------------------------------------------
+    //  Subqueries
+    // ------------------------------------------------------------------
+
+    public function testQjsSubqueries()
+    {
+        $result = MorphQL::execute(
+            "from json to json transform set who = morph('frag', person)",
+            '{"person":{"first":"Ada"}}',
+            array(
+                'runtime' => 'qjs',
+                'queries' => array(
+                    'frag' => 'from object to object transform set name = first',
+                ),
+            )
+        );
+
+        $decoded = json_decode($result, true);
+        $this->assertEquals(array('who' => array('name' => 'Ada')), $decoded);
+    }
+
+    public function testNodeSubqueries()
+    {
+        exec('which node 2>/dev/null', $output, $exitCode);
+        if ($exitCode !== 0) {
+            $this->markTestSkipped('node is not installed');
+        }
+
+        $morph = new MorphQL(array(
+            'queries' => array('frag' => 'from object to object transform set name = first'),
+        ));
+        $result = $morph->run(
+            "from json to json transform set who = morph('frag', person)",
+            '{"person":{"first":"Ada"}}'
+        );
+
+        $this->assertEquals(array('who' => array('name' => 'Ada')), json_decode($result, true));
+    }
 }

@@ -37,6 +37,7 @@ class MorphQL
         'server_url' => 'http://localhost:3000',
         'api_key'    => null,
         'timeout'    => 30,
+        'queries'    => array(), // subqueries for morph(): name => query text
     );
 
     /**
@@ -208,6 +209,19 @@ class MorphQL
         $dataStr = self::normalizeData($data);
         $cliCmd  = self::resolveCliCommand($config);
 
+        // Subqueries travel as temp files: the CLI takes them as -s name=file
+        $subqueryFiles = array();
+        $subqueryArgs  = '';
+        foreach ((array) $config['queries'] as $name => $text) {
+            if (!preg_match('/^[A-Za-z0-9_.-]+$/', $name)) {
+                throw new \InvalidArgumentException('MorphQL: invalid subquery name "' . $name . '"');
+            }
+            $file = tempnam(sys_get_temp_dir(), 'morphql-sub-');
+            file_put_contents($file, $text);
+            $subqueryFiles[] = $file;
+            $subqueryArgs   .= ' -s ' . escapeshellarg($name . '=' . $file);
+        }
+
         if ($queryFile !== null) {
             $cmd = sprintf(
                 '%s -Q %s -i %s --cache-dir %s',
@@ -225,6 +239,7 @@ class MorphQL
                 escapeshellarg(self::resolveCacheDir($config))
             );
         }
+        $cmd .= $subqueryArgs;
 
         // For QuickJS, we don't need to specify flags if we use the standalone bundle correctly,
         // but our src/qjs.ts supports the same flags -q, -Q, -i, -f, -t
@@ -244,6 +259,7 @@ class MorphQL
         $process = proc_open($cmd, $descriptors, $pipes, null, $env);
 
         if (!is_resource($process)) {
+            array_map('unlink', $subqueryFiles);
             throw new \RuntimeException('MorphQL: failed to start CLI process');
         }
 
@@ -253,6 +269,7 @@ class MorphQL
         fclose($pipes[1]);
         fclose($pipes[2]);
         $exitCode = proc_close($process);
+        array_map('unlink', $subqueryFiles);
 
         if ($exitCode !== 0) {
             $errorMsg = trim($stderr) !== '' ? trim($stderr) : trim($stdout);
@@ -475,6 +492,10 @@ class MorphQL
             if ($decoded !== null) {
                 $data = $decoded;
             }
+        }
+
+        if (!empty($config['queries'])) {
+            throw new \RuntimeException('MorphQL: the "queries" option is not supported by the server provider');
         }
 
         $payload = json_encode(array(

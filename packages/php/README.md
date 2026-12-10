@@ -69,6 +69,24 @@ $result = $morph->run('from json to xml', $data);
 $other  = $morph->run('from json to json transform set id = uuid', $data2);
 ```
 
+### Subqueries
+
+Queries that call `morph('name', value)` need the named subqueries. Pass them
+with the `queries` option (name => query text), on a call or in the constructor:
+
+```php
+$result = MorphQL::execute(
+    "from json to json transform set who = morph('party', sender)",
+    $json,
+    array('queries' => array(
+        'party' => 'from object to object transform set name = first',
+    ))
+);
+```
+
+A subquery can use the ones listed before it. Only the `cli` provider supports
+`queries` (both runtimes); the `server` provider throws.
+
 ## Providers
 
 | Provider | Backend             | Transport                  | Runtime         |
@@ -104,6 +122,7 @@ Options are resolved in priority order: **call params → constructor → env va
 | `server_url` | `MORPHQL_SERVER_URL` | `http://localhost:3000`      | Server base URL          |
 | `api_key`    | `MORPHQL_API_KEY`    | _(none)_                     | API key for server auth  |
 | `timeout`    | `MORPHQL_TIMEOUT`    | `30`                         | Timeout in seconds       |
+| `queries`    | —                    | `array()`                    | Subqueries for `morph()` |
 
 ### Environment Variables
 

@@ -73,6 +73,8 @@ if (typeof Buffer === "undefined") {
 
 async function main() {
   const options: Record<string, string> = {};
+  // name -> file, in declaration order (same format as the Node CLI: -s name=file)
+  const subqueries: Record<string, string> = {};
 
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -82,6 +84,11 @@ async function main() {
     if (arg === "-f" || arg === "--from") options.from = args[++i];
     if (arg === "-t" || arg === "--to") options.to = args[++i];
     if (arg === "--cache-dir") options.cacheDir = args[++i];
+    if (arg === "-s" || arg === "--subquery") {
+      const parts = String(args[++i]).split("=");
+      subqueries[parts[0]] =
+        parts.length > 1 ? parts.slice(1).join("=") : `${parts[0]}.morphql`;
+    }
   }
 
   try {
@@ -110,7 +117,18 @@ async function main() {
       std.exit(1);
     }
 
-    const engine = await compile(query);
+    const queries: Record<string, any> = {};
+    for (const name of Object.keys(subqueries)) {
+      const content = std.loadFile(subqueries[name]);
+      if (content === null) {
+        throw new Error(
+          `Subquery file not found for '${name}': ${subqueries[name]}`,
+        );
+      }
+      queries[name] = await compile(content, { queries });
+    }
+
+    const engine = await compile(query, { queries });
     const result = await engine(sourceContent);
 
     if (options.to) {
