@@ -383,21 +383,24 @@ class MorphQL
 
         $localName = 'qjs' . $suffix;
 
-        // 1. Check bundled bin directory (best for Composer installs if writable)
-        $bundled = __DIR__ . '/../bin/' . $localName;
+        // 1. Package bin directory: a preinstalled vendor ships the binary from here
+        $binDir  = __DIR__ . '/../bin';
+        $bundled = $binDir . '/' . $localName;
         if (file_exists($bundled)) {
             return realpath($bundled);
         }
 
-        // 2. Check writable cache/temp directory
+        // 2. Cache/temp directory (earlier downloads, or read-only package dir)
         $cacheDir = self::resolveCacheDir(array());
         $cached = $cacheDir . DIRECTORY_SEPARATOR . $localName;
         if (file_exists($cached)) {
             return realpath($cached);
         }
 
-        // 3. Try to download it
-        if (!is_dir($cacheDir)) {
+        // 3. Download it: into the package when writable, else into the cache dir
+        if (is_dir($binDir) && is_writable($binDir)) {
+            $cached = $bundled;
+        } elseif (!is_dir($cacheDir)) {
             mkdir($cacheDir, 0755, true);
         }
 

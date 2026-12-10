@@ -19,7 +19,7 @@ composer require morphql/morphql
 The package ships with the **MorphQL engine pre-bundled**. You have two options for execution:
 
 1.  **Node.js** (Default): Requires Node.js v18+ installed on the system.
-2.  **QuickJS** (Embedded): Self-contained, **zero external dependencies**. Binaries are automatically downloaded upon installation.
+2.  **QuickJS** (Embedded): Self-contained, no Node.js needed. See [Getting the QuickJS binary](#getting-the-quickjs-binary).
 
 ## Quick Start
 
@@ -104,8 +104,39 @@ For a completely self-contained setup without Node.js, simply configure MorphQL 
 $morph = new MorphQL(['runtime' => 'qjs']);
 ```
 
-> [!TIP]
-> **Automatic Installation**: QuickJS binaries for your platform are automatically downloaded by Composer. If you need to reinstall them manually, run `php bin/install-qjs.php`.
+#### Getting the QuickJS binary
+
+The binary (quickjs-ng, a few MB per platform) is not in the Composer archive.
+The wrapper looks for it in this order:
+
+1. `qjs_path` option / `MORPHQL_QJS_PATH` env var, when set: any preinstalled binary.
+2. The package `bin/` folder (`vendor/morphql/morphql/bin/qjs-<platform>`).
+3. The cache dir (`sys_get_temp_dir()/morphql`).
+4. Otherwise it is downloaded from GitHub on the first call: into the package
+   `bin/` when that folder is writable, else into the cache dir.
+
+Composer does not run the install scripts of a dependency, so to have the binary
+in place at install time (servers without outbound internet, or a `vendor`
+folder shipped preinstalled) run the installer yourself:
+
+```bash
+php vendor/morphql/morphql/bin/install-qjs.php
+```
+
+or let Composer do it from your **root** `composer.json`:
+
+```json
+{
+  "scripts": {
+    "post-install-cmd": ["@php vendor/morphql/morphql/bin/install-qjs.php"],
+    "post-update-cmd": ["@php vendor/morphql/morphql/bin/install-qjs.php"]
+  }
+}
+```
+
+The installer downloads the Linux x86_64, macOS and Windows x86_64 binaries into
+`vendor/morphql/morphql/bin/`; a `vendor` folder packaged after that step is
+self-contained.
 
 ## Configuration
 
