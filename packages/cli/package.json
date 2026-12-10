@@ -1,6 +1,6 @@
 {
   "name": "@morphql/cli",
-  "version": "0.1.47",
+  "version": "0.1.48",
   "description": "CLI tool for morphql - transform structural data from the command line.",
   "type": "module",
   "publishConfig": {
@@ -44,8 +44,8 @@
     "LICENSE"
   ],
   "dependencies": {
-    "@morphql/core": "^0.1.47",
-    "@morphql/store": "^0.1.47",
+    "@morphql/core": "^0.1.48",
+    "@morphql/store": "^0.1.48",
     "commander": "^14.0.3"
   },
   "devDependencies": {

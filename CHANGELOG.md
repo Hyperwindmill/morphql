@@ -5,6 +5,16 @@ All packages share a single version number.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.1.48] - 2026-12-10
+
+### Added
+- **php**: new `queries` option (name => query text) on `MorphQL::execute()`, the constructor and `run()`, to supply the subqueries used by `morph('name', value)`. Works on both the `node` and `qjs` runtimes.
+- **cli**: the QuickJS entry accepts `-s name=file` subqueries, like the Node CLI.
+- **cli**: the QuickJS entry now caches compiled queries in `--cache-dir`; repeated calls of the same query no longer recompile it.
+
+### Changed
+- **php**: a missing QuickJS binary is downloaded into the package `bin/` folder when it is writable (cache dir otherwise), so a packaged `vendor` folder ships it. The README explains how to install it at `composer install` time.
+
 ## [0.1.47] - 2026-11-01
 
 ### Fixed

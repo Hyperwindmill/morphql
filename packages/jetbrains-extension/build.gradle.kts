@@ -9,7 +9,7 @@ plugins {
 }
 
 group = "org.morphql"
-version = "0.1.47"
+version = "0.1.48"
 
 repositories {
     mavenCentral()
