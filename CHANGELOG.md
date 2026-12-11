@@ -5,6 +5,11 @@ All packages share a single version number.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.1.49] - 2026-12-11
+
+### Fixed
+- **php**: inputs larger than 128 KiB no longer fail with `MorphQL CLI error (exit code 127)`. The data is now sent to the CLI on stdin instead of as a command-line argument, on both the `node` and `qjs` runtimes.
+
 ## [0.1.48] - 2026-12-10
 
 ### Added
