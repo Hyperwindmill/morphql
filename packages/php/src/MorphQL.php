@@ -192,7 +192,8 @@ class MorphQL
     /**
      * Execute a transformation via the MorphQL CLI binary.
      *
-     * Uses `exec()` with `-i` (inline input) and `-q` (query) flags.
+     * The query goes on the command line (`-q` / `-Q`), the input data on the
+     * process stdin: one command-line argument is limited to 128 KiB on Linux.
      * The CLI writes the result to stdout.
      *
      * @param string|null       $query
@@ -224,25 +225,22 @@ class MorphQL
 
         if ($queryFile !== null) {
             $cmd = sprintf(
-                '%s -Q %s -i %s --cache-dir %s',
+                '%s -Q %s --cache-dir %s',
                 $cliCmd,
                 escapeshellarg($queryFile),
-                escapeshellarg($dataStr),
                 escapeshellarg(self::resolveCacheDir($config))
             );
         } else {
             $cmd = sprintf(
-                '%s -q %s -i %s --cache-dir %s',
+                '%s -q %s --cache-dir %s',
                 $cliCmd,
                 escapeshellarg($query),
-                escapeshellarg($dataStr),
                 escapeshellarg(self::resolveCacheDir($config))
             );
         }
         $cmd .= $subqueryArgs;
 
-        // For QuickJS, we don't need to specify flags if we use the standalone bundle correctly,
-        // but our src/qjs.ts supports the same flags -q, -Q, -i, -f, -t
+        // Both entry points (Node and QuickJS) read stdin when neither -i nor -f is given
 
         $descriptors = array(
             0 => array('pipe', 'r'), // stdin
@@ -263,7 +261,11 @@ class MorphQL
             throw new \RuntimeException('MorphQL: failed to start CLI process');
         }
 
-        fclose($pipes[0]); // close stdin
+        // Both CLIs read stdin to the end before writing any output, so writing
+        // everything first cannot deadlock. A failed write (the process died
+        // early) is reported through the exit code below.
+        @fwrite($pipes[0], $dataStr);
+        fclose($pipes[0]);
         $stdout = stream_get_contents($pipes[1]);
         $stderr = stream_get_contents($pipes[2]);
         fclose($pipes[1]);

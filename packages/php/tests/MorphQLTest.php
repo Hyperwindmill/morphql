@@ -288,4 +288,84 @@ class MorphQLTest extends TestCase
 
         $this->assertEquals(array('who' => array('name' => 'Ada')), json_decode($result, true));
     }
+
+    // ------------------------------------------------------------------
+    //  Large input (data travels on stdin, not on the command line)
+    // ------------------------------------------------------------------
+
+    /**
+     * Build a JSON payload well above the 128 KiB limit of one command-line argument.
+     */
+    private static function largeInput()
+    {
+        $rows = array();
+        for ($i = 0; $i < 5000; $i++) {
+            $rows[] = array('id' => $i, 'label' => 'Row number ' . $i . ' with some padding text');
+        }
+
+        return json_encode(array('person' => array('first' => 'Ada'), 'rows' => $rows));
+    }
+
+    private function assertLargeResult($result)
+    {
+        $decoded = json_decode($result, true);
+        $this->assertCount(5000, $decoded['rows']);
+        $this->assertEquals(4999, $decoded['rows'][4999]['id']);
+        $this->assertEquals(array('name' => 'Ada'), $decoded['who']);
+    }
+
+    public function testQjsLargeInput()
+    {
+        $input = self::largeInput();
+        $this->assertGreaterThan(200 * 1024, strlen($input));
+
+        $result = MorphQL::execute(
+            "from json to json transform set rows = rows set who = morph('frag', person)",
+            $input,
+            array(
+                'runtime' => 'qjs',
+                'queries' => array('frag' => 'from object to object transform set name = first'),
+            )
+        );
+
+        $this->assertLargeResult($result);
+    }
+
+    public function testQjsLargeInputWithQueryFile()
+    {
+        $tmpFile = tempnam(sys_get_temp_dir(), 'morphql-test-');
+        file_put_contents(
+            $tmpFile,
+            "from json to json transform set rows = rows set who = morph('frag', person)"
+        );
+
+        try {
+            $result = MorphQL::executeFile($tmpFile, self::largeInput(), array(
+                'runtime' => 'qjs',
+                'queries' => array('frag' => 'from object to object transform set name = first'),
+            ));
+            $this->assertLargeResult($result);
+        } finally {
+            unlink($tmpFile);
+        }
+    }
+
+    public function testNodeLargeInput()
+    {
+        exec('which node 2>/dev/null', $output, $exitCode);
+        if ($exitCode !== 0) {
+            $this->markTestSkipped('node is not installed');
+        }
+
+        $result = MorphQL::execute(
+            "from json to json transform set rows = rows set who = morph('frag', person)",
+            self::largeInput(),
+            array(
+                'runtime' => 'node',
+                'queries' => array('frag' => 'from object to object transform set name = first'),
+            )
+        );
+
+        $this->assertLargeResult($result);
+    }
 }
